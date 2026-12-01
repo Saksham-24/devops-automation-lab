@@ -1,0 +1,25 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch secrets from Vault/OpenBao (AppRole)
+        uses: hashicorp/vault-action@v3
+        with:
+          url: ${{ vars.VAULT_ADDR }}
+          method: approle
+          roleId: ${{ secrets.VAULT_ROLE_ID }} # only bootstrap IDs live in GitHub secrets
+          secretId: ${{ secrets.VAULT_SECRET_ID }}
+          secrets: |
+            secret/data/pipeline/deploy registry_token | REGISTRY_TOKEN ;
+            secret/data/myapp/db password | DB_PASSWORD
+
+      - name: Deploy application
+        run: ./lab4/q6-secret-management/deploy_pipeline.sh

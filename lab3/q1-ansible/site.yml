@@ -1,0 +1,6 @@
+---
+- name: Configure monitoring lab application host
+  hosts: app_servers
+  become: true
+  roles:
+    - application

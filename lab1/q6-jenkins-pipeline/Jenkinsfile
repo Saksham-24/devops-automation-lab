@@ -1,0 +1,78 @@
+pipeline {
+    agent any
+
+    options {
+        timeout(time: 20, unit: 'MINUTES')
+        timestamps()
+    }
+
+    triggers {
+        githubPush()
+        pollSCM('H/5 * * * *')
+    }
+
+    environment {
+        APP_NAME    = 'devops-sample-app'
+        APP_VERSION = "1.0.${BUILD_NUMBER}"
+    }
+
+    stages {
+        stage('Checkout Source') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Build & Dependencies') {
+            steps {
+                sh 'python3 -m venv venv && . venv/bin/activate && pip install -r lab1/q6-jenkins-pipeline/requirements.txt'
+            }
+        }
+
+        stage('Run Tests') {
+            steps {
+                sh '. venv/bin/activate && python3 -m pytest lab1/q6-jenkins-pipeline/test_app.py -v --junitxml=test-results.xml'
+            }
+            post {
+                always {
+                    junit allowEmptyResults: true, testResults: 'test-results.xml'
+                }
+            }
+        }
+
+        stage('Package Artifacts') {
+            steps {
+                sh 'mkdir -p dist && tar -czf dist/${APP_NAME}-v${BUILD_NUMBER}.tar.gz -C lab1/q6-jenkins-pipeline app.py Dockerfile requirements.txt'
+            }
+            post {
+                success {
+                    archiveArtifacts artifacts: 'dist/*.tar.gz', fingerprint: true
+                }
+            }
+        }
+
+        stage('Deploy Application') {
+            steps {
+                sh 'cd lab1/q6-jenkins-pipeline && chmod +x ../q3-automate-deployment/deploy.sh && ../q3-automate-deployment/deploy.sh'
+            }
+        }
+
+        stage('Health Verification') {
+            steps {
+                sh 'curl -sf http://localhost:5000/health | grep -q "UP"'
+            }
+        }
+    }
+
+    post {
+        always {
+            cleanWs deleteDirs: true, notFailBuild: true
+        }
+        success {
+            echo "Build #${BUILD_NUMBER} passed and deployed successfully!"
+        }
+        failure {
+            echo "Build #${BUILD_NUMBER} failed! Check console logs."
+        }
+    }
+}

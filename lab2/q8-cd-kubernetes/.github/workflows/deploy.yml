@@ -1,0 +1,46 @@
+name: CI/CD Pipeline - K8s Automated CD
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USER }}
+          password: ${{ secrets.DOCKER_TOKEN }}
+
+      - name: Build and Push Docker Image
+        run: |
+          IMAGE_TAG="devopsstudent/devops-microservice:${{ github.sha }}"
+          docker build -t "$IMAGE_TAG" -f lab2/q4-docker-containerize/Dockerfile lab2/q4-docker-containerize
+          docker push "$IMAGE_TAG"
+
+  deploy-to-k8s:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/k8s-set-context@v4
+        with:
+          method: kubeconfig
+          kubeconfig: ${{ secrets.KUBECONFIG_DATA }}
+
+      - name: Dynamically Update Manifests & Deploy
+        run: |
+          cd lab2/q8-cd-kubernetes
+          kustomize edit set image "devops-microservice=devopsstudent/devops-microservice:${{ github.sha }}"
+          kubectl apply -k .
+          kubectl rollout status deployment/web-app-deployment --timeout=90s
+
+      - name: Automated Rollback on Failure
+        if: failure()
+        run: |
+          echo "DEPLOYMENT FAILED! Initiating automated rollback..."
+          kubectl rollout undo deployment/web-app-deployment

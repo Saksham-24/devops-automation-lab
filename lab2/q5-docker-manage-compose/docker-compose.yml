@@ -1,0 +1,42 @@
+services:
+  web-app:
+    build:
+      context: ../q4-docker-containerize
+      dockerfile: Dockerfile
+    image: devops-microservice:1.0.0
+    container_name: web-app-container
+    ports:
+      - "5000:5000"
+    environment:
+      - REDIS_HOST=cache-service
+      - REDIS_PORT=6379
+      - APP_VERSION=1.0.0
+    depends_on:
+      cache-service:
+        condition: service_healthy
+    networks:
+      - app-tier-network
+
+  cache-service:
+    image: redis:7.2-alpine
+    container_name: redis-cache-container
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data-volume:/data
+    networks:
+      - app-tier-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+networks:
+  app-tier-network:
+    driver: bridge
+    name: custom-devops-net
+
+volumes:
+  redis-data-volume:
+    name: custom-redis-storage

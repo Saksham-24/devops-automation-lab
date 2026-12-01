@@ -1,0 +1,9 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  app: web
+  version: v1.0
+  replicas: 2
+  basePort: 7001

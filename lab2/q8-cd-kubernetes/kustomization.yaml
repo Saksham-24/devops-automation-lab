@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../q1-k8s-minikube/deployment.yaml
+  - ../q1-k8s-minikube/service.yaml
+
+images:
+  - name: devops-microservice
+    newName: devopsstudent/devops-microservice
+    newTag: 1.0.0

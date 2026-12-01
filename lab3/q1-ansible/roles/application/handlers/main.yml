@@ -1,0 +1,6 @@
+---
+- name: Start observability stack
+  ansible.builtin.command:
+    cmd: docker compose up -d --build
+    chdir: /opt/lab3-monitoring-devsecops
+  changed_when: true

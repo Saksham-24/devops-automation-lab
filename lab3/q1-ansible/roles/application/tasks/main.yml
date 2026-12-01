@@ -1,0 +1,31 @@
+---
+- name: Install Docker prerequisites
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+      - git
+      - docker.io
+    state: present
+    update_cache: true
+
+- name: Start and enable Docker
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Create application directory
+  ansible.builtin.file:
+    path: /opt/lab3-monitoring-devsecops
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: "0755"
+
+- name: Check out lab configuration
+  ansible.builtin.git:
+    repo: https://github.com/Saksham-24/devops-automation-lab.git
+    dest: /opt/lab3-monitoring-devsecops
+    version: main
+  notify: Start observability stack
